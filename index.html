@@ -330,7 +330,7 @@
   <section class="booking-form tab-panel active" data-panel="form">
     <h2>予約する</h2>
     <p class="note">営業時間 9:00〜21:00 ／ 1時間あたり <span id="rateLabel"></span>円 ／ ご予約は1時間から</p>
-    <p class="note">※ご予約は片付け・原状回復のお時間を含めてお取りください。料金はご予約時間分で固定となり、早めに退室された場合も割引・返金はありません。予約時間を超える場合のみ延長料金（10分50円）が発生します。ご予約の直後30分は次の方が予約できない清掃時間として自動的に確保されます。</p>
+    <p class="note">※ご予約は片付け・原状回復のお時間を含めてお取りください。料金はご予約時間分で固定となり、早めに退室された場合も割引・返金はありません。予約時間を超える場合のみ延長料金（10分500円）が発生します。ご予約の直後30分は次の方が予約できない清掃時間として自動的に確保されます。</p>
 
     <label>日付
       <input type="date" id="dateInput">
@@ -370,7 +370,7 @@
       <h3>第7条（原状回復・衛生）</h3>
       <p>利用者は、退室時に使用した場所を利用前の状態に戻すものとします。施術に伴い生じたごみ・使用済み消耗品は、利用者が持ち帰るものとします。衛生管理は利用者の責任において行います。</p>
       <h3>第8条（責任・免責）</h3>
-      <p>施術の内容および施術に起因する一切の事故・トラブルについては、利用者が責任を負うものとします。当スペース内での皣難・紛失・破損について、当スペースは一切の責任を負いません。利用者が当スペースの設備を破損した場合、その修繕費用を負担するものとします。</p>
+      <p>施術の内容および施術に起因する一切の事故・トラブルについては、利用者が責任を負うものとします。当スペース内での盗難・紛失・破損について、当スペースは一切の責任を負いません。利用者が当スペースの設備を破損した場合、その修繕費用を負担するものとします。</p>
       <h3>第9条（緊急連絡先）</h3>
       <p>利用中のトラブル・緊急時の連絡先は、予約確定後に別途ご案内します。</p>
       <h3>第10条（規約の改定）</h3>
@@ -458,7 +458,7 @@
   // ---- Firebase 経由のデータ操作 ----
 
   async function fetchPassphrase() {
-    const res = await fetch(fbUrl("config/passphrase"));
+    const res = await fetch(fbUrl("config/passphrase"), { cache: "no-store" });
     const val = await res.json();
     if (val === null) {
       // 初回起動：初期合言葉をFirebaseに書き込んでおく
@@ -472,7 +472,7 @@
   }
 
   async function fetchBookings() {
-    const res = await fetch(fbUrl("bookings"));
+    const res = await fetch(fbUrl("bookings"), { cache: "no-store" });
     const data = await res.json();
     if (!data) return [];
     return Object.entries(data).map(([id, b]) => ({ ...b, id }));
