@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HwaBloom レンタルスペース予約</title>
+<style>
+  :root {
+    --navy: #2f3e56;
+    --beige: #e9e0cc;
+    --beige-light: #f7f2e6;
+    --brown: #4a4238;
+    --gray: #999;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+    background: var(--beige-light);
+    color: var(--brown);
+    margin: 0;
+    padding: 24px;
+  }
+  .app {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 1.4rem;
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  h2 {
+    font-size: 1.1rem;
+    border-bottom: 2px solid var(--navy);
+    padding-bottom: 6px;
+  }
+  section {
+    background: #fffdf8;
+    border: 1px solid var(--beige);
+    border-radius: 12px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+  label {
+    display: block;
+    margin-bottom: 12px;
+    font-size: 0.9rem;
+  }
+  input[type="text"], input[type="date"], textarea {
+    display: block;
+    width: 100%;
+    padding: 8px;
+    margin-top: 4px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 0.95rem;
+  }
+  .slot-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .slot {
+    padding: 10px 4px;
+    border: 1px solid var(--navy);
+    background: var(--beige-light);
+    color: var(--navy);
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+  }
+  .slot.selected {
+    background: var(--navy);
+    color: #fff;
+  }
+  .slot.booked {
+    background: #eee;
+    color: var(--gray);
+    border-color: #ddd;
+    cursor: not-allowed;
+  }
+  .slot.buffer {
+    background: repeating-linear-gradient(45deg, #f2ede0, #f2ede0 6px, #e8e0cc 6px, #e8e0cc 12px);
+    color: var(--gray);
+    border-color: #ddd;
+    cursor: not-allowed;
+    font-size: 0.7rem;
+  }
+  .summary {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    margin: 12px 0;
+  }
+  button#submitBtn {
+    width: 100%;
+    padding: 12px;
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  button#submitBtn:hover {
+    opacity: 0.9;
+  }
+  .error {
+    color: #c0392b;
+    font-size: 0.85rem;
+    min-height: 1.2em;
+  }
+  #bookingList {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 0;
+  }
+  .booking-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid #eee;
+    padding: 10px 0;
+    font-size: 0.9rem;
+  }
+  .booking-item:last-child { border-bottom: none; }
+  .delete-btn {
+    background: none;
+    border: 1px solid var(--gray);
+    color: var(--gray);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    white-space: nowrap;
+    margin-left: 12px;
+  }
+  .booking-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    margin-left: 12px;
+  }
+  .checkin-btn, .checkout-btn {
+    background: none;
+    border: 1px solid var(--navy);
+    color: var(--navy);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .checkin-status {
+    font-size: 0.75rem;
+    color: var(--gray);
+  }
+  .mypage-btn {
+    width: auto;
+    padding: 8px 16px;
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .mypage-card {
+    margin-top: 16px;
+    padding: 14px;
+    border: 1px solid var(--beige);
+    border-radius: 8px;
+    background: var(--beige-light);
+    font-size: 0.9rem;
+  }
+  .mypage-card .checkin-btn, .mypage-card .checkout-btn {
+    margin-top: 10px;
+    padding: 8px 16px;
+    width: 100%;
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+  .booking-no {
+    font-weight: bold;
+    color: var(--navy);
+  }
+  .empty {
+    color: var(--gray);
+    font-size: 0.9rem;
+    text-align: center;
+    padding: 12px 0;
+  }
+  .note {
+    font-size: 0.8rem;
+    color: var(--gray);
+    margin-top: -4px;
+    margin-bottom: 16px;
+  }
+  .terms-box {
+    height: 160px;
+    overflow-y: auto;
+    border: 1px solid var(--beige);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 0.8rem;
+    line-height: 1.6;
+    background: var(--beige-light);
+    margin-bottom: 12px;
+  }
+  .terms-box h3 {
+    font-size: 0.85rem;
+    margin: 12px 0 4px;
+  }
+  .terms-box h3:first-child {
+    margin-top: 0;
+  }
+  .terms-box p {
+    margin: 4px 0;
+  }
+  .agree-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    font-size: 0.9rem;
+  }
+  .agree-row input {
+    width: auto;
+  }
+  button#submitBtn:disabled {
+    background: #ddd;
+    color: var(--gray);
+    cursor: not-allowed;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 10px 4px;
+    background: #fffdf8;
+    border: 1px solid var(--navy);
+    color: var(--navy);
+    border-radius: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--navy);
+    color: #fff;
+  }
+  .tab-panel {
+    display: none;
+  }
+  .tab-panel.active {
+    display: block;
+  }
+  .lock-screen {
+    max-width: 360px;
+    margin: 80px auto;
+    background: #fffdf8;
+    border: 1px solid var(--beige);
+    border-radius: 12px;
+    padding: 28px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    text-align: center;
+  }
+  .lock-screen h1 {
+    margin-top: 0;
+  }
+  .lock-screen input[type="password"] {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    margin: 12px 0;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 1rem;
+    text-align: center;
+  }
+  .lock-screen button {
+    width: 100%;
+    padding: 10px;
+    background: var(--navy);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 1rem;
+    cursor: pointer;
+  }
+  .hidden { display: none; }
+  .sync-status {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--gray);
+    margin-bottom: 12px;
+  }
+</style>
+</head>
+<body>
+
+<div id="lockScreen" class="lock-screen">
+  <h1>HwaBloom レンタルスペース予約</h1>
+  <p class="note">ご契約者様専用ページです。合言葉を入力してください。</p>
+  <input type="password" id="passphraseInput" placeholder="合言葉">
+  <button id="passphraseBtn" type="button">入る</button>
+  <p id="passphraseError" class="error"></p>
+</div>
+
+<div class="app hidden" id="appContent">
+  <h1>HwaBloom レンタルスペース予約</h1>
+  <p class="sync-status" id="syncStatus"></p>
+
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="form">予約する</button>
+    <button type="button" class="tab-btn" data-tab="list">予約一覧</button>
+    <button type="button" class="tab-btn" data-tab="mypage">マイページ</button>
+  </div>
+
+  <section class="booking-form tab-panel active" data-panel="form">
+    <h2>予約する</h2>
+    <p class="note">営業時間 9:00〜21:00 ／ 1時間あたり <span id="rateLabel"></span>円 ／ ご予約は1時間から</p>
+    <p class="note">※ご予約は片付け・原状回復のお時間を含めてお取りください。料金はご予約時間分で固定となり、早めに退室された場合も割引・返金はありません。予約時間を超える場合のみ延長料金（10分50円）が発生します。ご予約の直後30分は次の方が予約できない清掃時間として自動的に確保されます。</p>
+
+    <label>日付
+      <input type="date" id="dateInput">
+    </label>
+
+    <div id="slotGrid" class="slot-grid"></div>
+
+    <div class="summary">
+      <span>選択時間：<span id="selectedHours">0分</span></span>
+      <span>料金：<span id="totalPrice">0</span>円</span>
+    </div>
+
+    <label>お名前
+      <input type="text" id="nameInput" placeholder="山田 花子">
+    </label>
+    <label>連絡先（電話またはメール）
+      <input type="text" id="contactInput" placeholder="090-xxxx-xxxx">
+    </label>
+    <label>備考
+      <textarea id="noteInput" rows="2"></textarea>
+    </label>
+
+    <h2 style="font-size:1rem;">利用規約</h2>
+    <div class="terms-box">
+      <h3>第1条（利用対象）</h3>
+      <p>当スペースは、リラクゼーション等の施術を行う事業者向けの時間貸しスペースです。利用者は、自身の責任と資格において施術を行うものとします。</p>
+      <h3>第2条（予約・利用時間）</h3>
+      <p>予約はカレンダーで空き状況を確認のうえ、日付・時間帯を選択して行います。利用時間には片付け・原状回復の時間を含みます。退室時刻を過ぎる場合は延長料金が発生します。</p>
+      <h3>第3条（料金）</h3>
+      <p>利用料金は1,300円／1時間とします。延長料金は500円／10分単位とします。予約時間分の料金は固定であり、早期退室による割引・返金は行いません。お支払い方法・支払時期は事前振込（予約確定後〜利用前日まで）とします。</p>
+      <h3>第4条（キャンセル・変更）</h3>
+      <p>利用日の3日前までのキャンセルは無料とします。それ以降のキャンセルは、利用料金の50％をキャンセル料として申し受けます。無連絡での不参加は、利用料金の全額を申し受けます。</p>
+      <h3>第5条（設備・持ち込み）</h3>
+      <p>当スペースが用意するもの：施術ベッド、ウォーターサーバー、待合室、駐車場（2台）。利用者にご持参いただくもの：タオル類、施術に使用するもの一式（オイル・化粧品・消耗品・リネン類など）。</p>
+      <h3>第6条（禁止事項）</h3>
+      <p>又貸し（第三者への転貸）、当スペースの許可のない物品販売・営利目的の勧誘、法令・公序良俗に反する行為、他の利用者や近隣の迷惑となる行為を禁止します。施術に必要な資格・許可を要する行為は、利用者の責任において適法に行うものとします。</p>
+      <h3>第7条（原状回復・衛生）</h3>
+      <p>利用者は、退室時に使用した場所を利用前の状態に戻すものとします。施術に伴い生じたごみ・使用済み消耗品は、利用者が持ち帰るものとします。衛生管理は利用者の責任において行います。</p>
+      <h3>第8条（責任・免責）</h3>
+      <p>施術の内容および施術に起因する一切の事故・トラブルについては、利用者が責任を負うものとします。当スペース内での皣難・紛失・破損について、当スペースは一切の責任を負いません。利用者が当スペースの設備を破損した場合、その修繕費用を負担するものとします。</p>
+      <h3>第9条（緊急連絡先）</h3>
+      <p>利用中のトラブル・緊急時の連絡先は、予約確定後に別途ご案内します。</p>
+      <h3>第10条（規約の改定）</h3>
+      <p>本規約は、必要に応じて予告なく改定することがあります。改定後の利用には、改定後の規約が適用されます。</p>
+    </div>
+    <div class="agree-row">
+      <input type="checkbox" id="agreeCheckbox">
+      <label for="agreeCheckbox" style="margin:0;">上記の利用規約に同意します</label>
+    </div>
+
+    <button id="submitBtn" type="button" disabled>予約する</button>
+    <p id="errorMsg" class="error"></p>
+    <p id="successMsg" style="color: var(--navy); font-weight: bold;"></p>
+  </section>
+
+  <section class="booking-list tab-panel" data-panel="list">
+    <h2>予約一覧</h2>
+    <ul id="bookingList"></ul>
+  </section>
+
+  <section class="mypage tab-panel" data-panel="mypage">
+    <h2>マイページ（入室・退室）</h2>
+    <p class="note">予約完了時に表示される予約番号を入力してください。</p>
+    <div style="display:flex; gap:8px;">
+      <input type="text" id="myBookingNoInput" placeholder="予約番号（例：1234）">
+      <button id="myBookingSearchBtn" type="button" class="mypage-btn">呼び出す</button>
+    </div>
+    <p id="myBookingError" class="error"></p>
+    <div id="myBookingDetail"></div>
+  </section>
+</div>
+
+<script>
+  // 設定値。実運用に合わせて変更してください。
+  const CONFIG = {
+    hourlyRate: 1300,
+    openHour: 9,
+    closeHour: 21,
+    slotMinutes: 30, // 予約スロットの単位（分）
+    minBookingMinutes: 60, // 最低予約時間（分）
+    bufferMinutes: 30, // 予約の後ろに自動確保する清掃時間（分）
+    defaultPassphrase: "hwabloom2026", // 初回のみFirebaseに書き込まれる初期合言葉。以降はFirebase側の値が正。
+    // Firebase Realtime Database の databaseURL をここに入れる（末尾スラッシュなし）
+    firebaseDbUrl: "https://ruka-a0b21-default-rtdb.firebaseio.com",
+  };
+
+  const SLOTS_PER_HOUR = 60 / CONFIG.slotMinutes;
+  const OPEN_SLOT = CONFIG.openHour * SLOTS_PER_HOUR;
+  const CLOSE_SLOT = CONFIG.closeHour * SLOTS_PER_HOUR;
+  const BUFFER_SLOTS = CONFIG.bufferMinutes / CONFIG.slotMinutes;
+
+  function fbUrl(path) {
+    return `${CONFIG.firebaseDbUrl}/${path}.json`;
+  }
+
+  function slotTimeLabel(slotIndex) {
+    const totalMinutes = slotIndex * CONFIG.slotMinutes;
+    const h = Math.floor(totalMinutes / 60);
+    const m = totalMinutes % 60;
+    return `${h}:${String(m).padStart(2, "0")}`;
+  }
+
+  function formatDuration(minutes) {
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    if (h === 0) return `${m}分`;
+    if (m === 0) return `${h}時間`;
+    return `${h}時間${m}分`;
+  }
+
+  const AUTH_KEY = "hwabloom_authed";
+
+  const lockScreen = document.getElementById("lockScreen");
+  const appContent = document.getElementById("appContent");
+  const passphraseInput = document.getElementById("passphraseInput");
+  const passphraseBtn = document.getElementById("passphraseBtn");
+  const passphraseError = document.getElementById("passphraseError");
+  const syncStatus = document.getElementById("syncStatus");
+
+  function setSyncStatus(text, isError) {
+    syncStatus.textContent = text;
+    syncStatus.style.color = isError ? "#c0392b" : "var(--gray)";
+  }
+
+  // ---- Firebase 経由のデータ操作 ----
+
+  async function fetchPassphrase() {
+    const res = await fetch(fbUrl("config/passphrase"));
+    const val = await res.json();
+    if (val === null) {
+      // 初回起動：初期合言葉をFirebaseに書き込んでおく
+      await fetch(fbUrl("config/passphrase"), {
+        method: "PUT",
+        body: JSON.stringify(CONFIG.defaultPassphrase),
+      });
+      return CONFIG.defaultPassphrase;
+    }
+    return val;
+  }
+
+  async function fetchBookings() {
+    const res = await fetch(fbUrl("bookings"));
+    const data = await res.json();
+    if (!data) return [];
+    return Object.entries(data).map(([id, b]) => ({ ...b, id }));
+  }
+
+  async function addBooking(booking) {
+    const res = await fetch(fbUrl("bookings"), {
+      method: "POST",
+      body: JSON.stringify(booking),
+    });
+    const data = await res.json();
+    return data.name; // Firebaseが払い出すキー
+  }
+
+  async function patchBooking(id, fields) {
+    await fetch(fbUrl(`bookings/${id}`), {
+      method: "PATCH",
+      body: JSON.stringify(fields),
+    });
+  }
+
+  async function deleteBookingRemote(id) {
+    await fetch(fbUrl(`bookings/${id}`), { method: "DELETE" });
+  }
+
+  // ---- ロック画面 ----
+
+  function unlockApp() {
+    sessionStorage.setItem(AUTH_KEY, "true");
+    lockScreen.classList.add("hidden");
+    appContent.classList.remove("hidden");
+    initApp();
+  }
+
+  passphraseBtn.addEventListener("click", async () => {
+    passphraseBtn.disabled = true;
+    try {
+      const correct = await fetchPassphrase();
+      if (passphraseInput.value === correct) {
+        passphraseError.textContent = "";
+        unlockApp();
+      } else {
+        passphraseError.textContent = "合言葉が違います";
+      }
+    } catch (e) {
+      passphraseError.textContent = "通信エラーです。時間をおいて再度お試しください。";
+    } finally {
+      passphraseBtn.disabled = false;
+    }
+  });
+  passphraseInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") passphraseBtn.click();
+  });
+
+  document.querySelectorAll(".tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const tab = btn.dataset.tab;
+      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.dataset.panel === tab));
+      if (tab === "form") renderSlots();
+      if (tab === "list") renderBookingList();
+    });
+  });
+
+  const dateInput = document.getElementById("dateInput");
+  const slotGrid = document.getElementById("slotGrid");
+  const selectedHoursEl = document.getElementById("selectedHours");
+  const totalPriceEl = document.getElementById("totalPrice");
+  const errorMsg = document.getElementById("errorMsg");
+  const bookingList = document.getElementById("bookingList");
+  const agreeCheckbox = document.getElementById("agreeCheckbox");
+  const submitBtn = document.getElementById("submitBtn");
+
+  agreeCheckbox.addEventListener("change", () => {
+    submitBtn.disabled = !agreeCheckbox.checked;
+  });
+
+  document.getElementById("rateLabel").textContent = CONFIG.hourlyRate.toLocaleString();
+
+  let selectedSlots = new Set();
+
+  function computeBookedSets(dateBookings) {
+    const realBooked = new Set();
+    const bufferBooked = new Set();
+    dateBookings.forEach((b) => {
+      b.slots.forEach((s) => realBooked.add(s));
+      const lastSlot = Math.max(...b.slots);
+      for (let i = 1; i <= BUFFER_SLOTS; i++) {
+        const s = lastSlot + i;
+        if (s < CLOSE_SLOT) bufferBooked.add(s);
+      }
+    });
+    return { realBooked, bufferBooked };
+  }
+
+  async function renderSlots() {
+    const date = dateInput.value;
+    slotGrid.innerHTML = "";
+    selectedSlots = new Set();
+    updateSummary();
+    if (!date) return;
+
+    setSyncStatus("読み込み中...");
+    let allBookings;
+    try {
+      allBookings = await fetchBookings();
+      setSyncStatus("");
+    } catch (e) {
+      setSyncStatus("空き状況の取得に失敗しました。通信環境をご確認ください。", true);
+      return;
+    }
+
+    const dateBookings = allBookings.filter((b) => b.date === date);
+    const { realBooked, bufferBooked } = computeBookedSets(dateBookings);
+
+    for (let s = OPEN_SLOT; s < CLOSE_SLOT; s++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "slot";
+      const label = `${slotTimeLabel(s)}-${slotTimeLabel(s + 1)}`;
+      if (realBooked.has(s)) {
+        btn.classList.add("booked");
+        btn.disabled = true;
+        btn.textContent = label;
+      } else if (bufferBooked.has(s)) {
+        btn.classList.add("buffer");
+        btn.disabled = true;
+        btn.innerHTML = `${label}<br>清掃中`;
+      } else {
+        btn.textContent = label;
+        btn.addEventListener("click", () => toggleSlot(s, btn));
+      }
+      slotGrid.appendChild(btn);
+    }
+  }
+
+  function toggleSlot(s, btn) {
+    if (selectedSlots.has(s)) {
+      selectedSlots.delete(s);
+      btn.classList.remove("selected");
+    } else {
+      selectedSlots.add(s);
+      btn.classList.add("selected");
+    }
+    updateSummary();
+  }
+
+  function updateSummary() {
+    const minutes = selectedSlots.size * CONFIG.slotMinutes;
+    selectedHoursEl.textContent = formatDuration(minutes);
+    const price = Math.round((minutes / 60) * CONFIG.hourlyRate);
+    totalPriceEl.textContent = price.toLocaleString();
+  }
+
+  function formatSlotRange(slots) {
+    const sorted = [...slots].sort((a, b) => a - b);
+    const ranges = [];
+    let start = sorted[0];
+    let prev = sorted[0];
+    for (let i = 1; i < sorted.length; i++) {
+      if (sorted[i] === prev + 1) {
+        prev = sorted[i];
+      } else {
+        ranges.push([start, prev]);
+        start = sorted[i];
+        prev = sorted[i];
+      }
+    }
+    ranges.push([start, prev]);
+    return ranges.map(([s, e]) => `${slotTimeLabel(s)}-${slotTimeLabel(e + 1)}`).join(", ");
+  }
+
+  function escapeHtml(str) {
+    const div = document.createElement("div");
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  function formatTime(isoString) {
+    const d = new Date(isoString);
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  async function renderBookingList() {
+    setSyncStatus("読み込み中...");
+    let bookings;
+    try {
+      bookings = await fetchBookings();
+      setSyncStatus("");
+    } catch (e) {
+      setSyncStatus("予約一覧の取得に失敗しました。通信環境をご確認ください。", true);
+      return;
+    }
+    bookings.sort((a, b) => a.date.localeCompare(b.date) || a.slots[0] - b.slots[0]);
+    bookingList.innerHTML = "";
+    if (bookings.length === 0) {
+      bookingList.innerHTML = '<li class="empty">予約はまだありません</li>';
+      return;
+    }
+    bookings.forEach((b) => {
+      const li = document.createElement("li");
+      li.className = "booking-item";
+
+      li.innerHTML = `
+        <div>
+          <strong>${b.date}</strong> ${formatSlotRange(b.slots)}　<span class="checkin-status">No.${b.bookingNo}</span><br>
+          ${escapeHtml(b.name)} 様（${escapeHtml(b.contact || "-")}）<br>
+          ${b.price.toLocaleString()}円${b.note ? " / " + escapeHtml(b.note) : ""}
+        </div>
+        <button class="delete-btn" data-id="${b.id}">削除</button>
+      `;
+      bookingList.appendChild(li);
+    });
+    bookingList.querySelectorAll(".delete-btn").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        await deleteBookingRemote(btn.dataset.id);
+        renderBookingList();
+        renderSlots();
+      });
+    });
+  }
+
+  function generateBookingNo(existingBookings) {
+    const used = new Set(existingBookings.map((b) => b.bookingNo));
+    let no;
+    do {
+      no = String(Math.floor(1000 + Math.random() * 9000));
+    } while (used.has(no));
+    return no;
+  }
+
+  submitBtn.addEventListener("click", async () => {
+    errorMsg.textContent = "";
+    document.getElementById("successMsg").textContent = "";
+    const date = dateInput.value;
+    const name = document.getElementById("nameInput").value.trim();
+    const contact = document.getElementById("contactInput").value.trim();
+    const note = document.getElementById("noteInput").value.trim();
+
+    if (!date) {
+      errorMsg.textContent = "日付を選択してください";
+      return;
+    }
+    if (selectedSlots.size === 0) {
+      errorMsg.textContent = "時間帯を選択してください";
+      return;
+    }
+    if (selectedSlots.size * CONFIG.slotMinutes < CONFIG.minBookingMinutes) {
+      errorMsg.textContent = `ご予約は${formatDuration(CONFIG.minBookingMinutes)}から可能です`;
+      return;
+    }
+    if (!name) {
+      errorMsg.textContent = "お名前を入力してください";
+      return;
+    }
+    if (!agreeCheckbox.checked) {
+      errorMsg.textContent = "利用規約に同意してください";
+      return;
+    }
+
+    submitBtn.disabled = true;
+    setSyncStatus("送信中...");
+
+    try {
+      // 直前にもう一度最新の予約状況を取得して、他の人と重複していないか確認する
+      const allBookings = await fetchBookings();
+      const dateBookings = allBookings.filter((b) => b.date === date);
+      const { realBooked, bufferBooked } = computeBookedSets(dateBookings);
+      const conflict = [...selectedSlots].some((s) => realBooked.has(s) || bufferBooked.has(s));
+      if (conflict) {
+        errorMsg.textContent = "ちょうど他の方の予約が入りました。お手数ですが時間帯を選び直してください。";
+        await renderSlots();
+        agreeCheckbox.checked = false;
+        submitBtn.disabled = true;
+        setSyncStatus("");
+        return;
+      }
+
+      const slots = Array.from(selectedSlots).sort((a, b) => a - b);
+      const bookingNo = generateBookingNo(allBookings);
+      await addBooking({
+        bookingNo,
+        date,
+        slots,
+        name,
+        contact,
+        note,
+        price: Math.round((slots.length * CONFIG.slotMinutes / 60) * CONFIG.hourlyRate),
+        termsAgreedAt: new Date().toISOString(),
+      });
+
+      document.getElementById("nameInput").value = "";
+      document.getElementById("contactInput").value = "";
+      document.getElementById("noteInput").value = "";
+      agreeCheckbox.checked = false;
+      document.getElementById("successMsg").textContent =
+        `予約が完了しました。予約番号：${bookingNo}（マイページでの入室・退室確認に使うので控えてください）`;
+      setSyncStatus("");
+      renderSlots();
+      renderBookingList();
+    } catch (e) {
+      errorMsg.textContent = "通信エラーで予約を送信できませんでした。もう一度お試しください。";
+      setSyncStatus("");
+      submitBtn.disabled = !agreeCheckbox.checked;
+    }
+  });
+
+  dateInput.addEventListener("change", renderSlots);
+
+  const myBookingNoInput = document.getElementById("myBookingNoInput");
+  const myBookingSearchBtn = document.getElementById("myBookingSearchBtn");
+  const myBookingError = document.getElementById("myBookingError");
+  const myBookingDetail = document.getElementById("myBookingDetail");
+
+  async function renderMyBookingDetail(bookingNo) {
+    let bookings;
+    try {
+      bookings = await fetchBookings();
+    } catch (e) {
+      myBookingError.textContent = "通信エラーです。もう一度お試しください。";
+      return;
+    }
+    const b = bookings.find((x) => x.bookingNo === bookingNo);
+    if (!b) {
+      myBookingDetail.innerHTML = "";
+      myBookingError.textContent = "予約番号が見つかりません";
+      return;
+    }
+    myBookingError.textContent = "";
+
+    let actionHtml = "";
+    if (!b.checkInAt) {
+      actionHtml = `<button class="checkin-btn" data-id="${b.id}">入室する</button>`;
+    } else if (!b.checkOutAt) {
+      actionHtml = `
+        <p class="checkin-status">入室 ${formatTime(b.checkInAt)}</p>
+        <button class="checkout-btn" data-id="${b.id}">退室する</button>
+      `;
+    } else {
+      actionHtml = `<p class="checkin-status">入室 ${formatTime(b.checkInAt)} ／ 退室 ${formatTime(b.checkOutAt)}</p>`;
+    }
+
+    myBookingDetail.innerHTML = `
+      <div class="mypage-card">
+        <span class="booking-no">No.${b.bookingNo}</span><br>
+        ${b.date} ${formatSlotRange(b.slots)}<br>
+        ${escapeHtml(b.name)} 様／${b.price.toLocaleString()}円
+        ${actionHtml}
+      </div>
+    `;
+
+    const checkinBtn = myBookingDetail.querySelector(".checkin-btn");
+    if (checkinBtn) {
+      checkinBtn.addEventListener("click", async () => {
+        checkinBtn.disabled = true;
+        await patchBooking(b.id, { checkInAt: new Date().toISOString() });
+        renderMyBookingDetail(bookingNo);
+        renderBookingList();
+      });
+    }
+    const checkoutBtn = myBookingDetail.querySelector(".checkout-btn");
+    if (checkoutBtn) {
+      checkoutBtn.addEventListener("click", async () => {
+        checkoutBtn.disabled = true;
+        await patchBooking(b.id, { checkOutAt: new Date().toISOString() });
+        renderMyBookingDetail(bookingNo);
+        renderBookingList();
+      });
+    }
+  }
+
+  myBookingSearchBtn.addEventListener("click", () => {
+    const no = myBookingNoInput.value.trim();
+    if (!no) {
+      myBookingError.textContent = "予約番号を入力してください";
+      myBookingDetail.innerHTML = "";
+      return;
+    }
+    renderMyBookingDetail(no);
+  });
+  myBookingNoInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") myBookingSearchBtn.click();
+  });
+
+  function initApp() {
+    dateInput.value = new Date().toISOString().slice(0, 10);
+    renderSlots();
+    renderBookingList();
+    // 他の端末からの予約もある程度リアルタイムに近く見えるよう、定期的に再取得する
+    setInterval(() => {
+      const activeTab = document.querySelector(".tab-btn.active").dataset.tab;
+      if (activeTab === "form") renderSlots();
+      if (activeTab === "list") renderBookingList();
+    }, 15000);
+  }
+
+  if (sessionStorage.getItem(AUTH_KEY) === "true") {
+    unlockApp();
+  }
+</script>
+</body>
+</html>
